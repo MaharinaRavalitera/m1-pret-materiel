@@ -4,6 +4,12 @@ require __DIR__ . '/inc/db.php';
 $pdo = connecter();
 $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
 
+$couleurs = [
+    'Disponible' => 'success',
+    'Prêté'      => 'warning',
+    'En panne'   => 'danger',
+];
+
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -51,7 +57,11 @@ $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetc
               <tr>
                 <td><?= e($eq['reference']) ?></td>
                 <td><?= e($eq['designation']) ?></td>
-                <td><?= e($eq['etat']) ?></td>
+                <td>
+                  <span class="badge text-bg-<?= $couleurs[$eq['etat']] ?? 'secondary' ?>">
+                    <?= e($eq['etat']) ?>
+                  </span>
+                </td>
                 <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
               </tr>
             <?php endforeach; ?>
