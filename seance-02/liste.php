@@ -2,7 +2,12 @@
 require __DIR__ . '/inc/db.php';
 
 $pdo = connecter();
-$equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetchAll();
+
+$q = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
+
+$stmt = $pdo->prepare('SELECT * FROM equipements WHERE designation LIKE ? ORDER BY reference');
+$stmt->execute(['%' . $q . '%']);
+$equipements = $stmt->fetchAll();
 
 // couleur pour chaque etat
 $couleurs = [
@@ -20,6 +25,12 @@ require __DIR__ . '/inc/header.php';
 ?>
 
     <h1 class="h3 mb-3">Équipements</h1>
+
+    <form method="get" action="liste.php" class="d-flex gap-2 mb-3">
+      <input class="form-control" type="search" name="q" value="<?= e($q) ?>" 
+             placeholder="Désignation" aria-label="Rechercher par désignation">
+      <button class="btn btn-primary" type="submit">Rechercher</button>
+    </form>
 
     <?php if (empty($equipements)): ?>
       <div class="alert alert-info">Aucun équipement</div>
@@ -48,5 +59,5 @@ require __DIR__ . '/inc/header.php';
         </table>
       </div>
     <?php endif; ?>
-    
+
   <?php require __DIR__ . '/inc/footer.php'; ?>
