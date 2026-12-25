@@ -1,3 +1,95 @@
+<?php
+require __DIR__ . '/inc/db.php';
+
+$pdo = connecter();
+$erreurs = [];
+
+// Valeurs par défaut (GET), dont la présélection (exigence 3)
+$valeurs = [
+    'equipement' => $_GET['equipement'] ?? '',
+    'emprunteur' => '',
+    'email' => '',
+    'date_sortie' => '',
+    'date_retour_prevue' => '',
+    'remarques' => '',
+];
+
+function dateValide(string $date): bool
+{
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    return $d !== false && $d->format('Y-m-d') === $date;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    foreach ($valeurs as $cle => $v) {
+        $saisie = $_POST[$cle] ?? '';
+        $valeurs[$cle] = is_string($saisie) ? trim($saisie) : '';
+    }
+
+    // Validation (exigence 4)
+    if ($valeurs['emprunteur'] === '') {
+        $erreurs[] = 'Le nom est obligatoire.';
+    }
+    if (!filter_var($valeurs['email'], FILTER_VALIDATE_EMAIL)) {
+        $erreurs[] = "L'adresse e-mail n'est pas valide.";
+    }
+    $sortieOk = dateValide($valeurs['date_sortie']);
+    $retourOk = dateValide($valeurs['date_retour_prevue']);
+    if (!$sortieOk) {
+        $erreurs[] = 'La date de sortie est obligatoire.';
+    }
+    if (!$retourOk) {
+        $erreurs[] = 'La date de retour prévue est obligatoire.';
+    }
+    if ($sortieOk && $retourOk && $valeurs['date_retour_prevue'] < $valeurs['date_sortie']) {
+        $erreurs[] = 'Le retour prévu ne peut pas précéder la sortie.';
+    }
+
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM equipements WHERE id = ? AND etat = 'Disponible'");
+    $stmt->execute([(int) $valeurs['equipement']]);
+    if ((int) $stmt->fetchColumn() === 0) {
+        $erreurs[] = "Choisissez un équipement disponible.";
+    }
+
+    // Enregistrement en une transaction (exigences 6 et 7)
+    if (!$erreurs) {
+        try {
+            $pdo->beginTransaction();
+
+            $maj = $pdo->prepare("UPDATE equipements SET etat = 'Prêté' WHERE id = ? AND etat = 'Disponible'");
+            $maj->execute([(int) $valeurs['equipement']]);
+
+            if ($maj->rowCount() !== 1) {
+                $pdo->rollBack();
+                $erreurs[] = "Cet équipement n'est plus disponible.";
+            } else {
+                $ajout = $pdo->prepare(
+                    'INSERT INTO prets (equipement_id, emprunteur, email, date_sortie, date_retour_prevue, remarques)
+                     VALUES (?, ?, ?, ?, ?, ?)'
+                );
+                $ajout->execute([
+                    (int) $valeurs['equipement'],
+                    $valeurs['emprunteur'],
+                    $valeurs['email'],
+                    $valeurs['date_sortie'],
+                    $valeurs['date_retour_prevue'],
+                    $valeurs['remarques'] !== '' ? $valeurs['remarques'] : null,
+                ]);
+                $pdo->commit();
+                header('Location: detail.php?id=' . (int) $valeurs['equipement']);
+                exit;
+            }
+        } catch (PDOException $ex) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $erreurs[] = "L'enregistrement a échoué.";
+        }
+    }
+}
+
+$disponibles = $pdo->query("SELECT * FROM equipements WHERE etat = 'Disponible' ORDER BY reference")->fetchAll();
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -16,11 +108,11 @@
           <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="menu">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item"><a class="nav-link" href="liste.html">Équipements</a></li>
-          <li class="nav-item"><a class="nav-link active" aria-current="page" href="formulaire.html">Nouveau prêt</a></li>
-        </ul>
-        <button id="theme" type="button" class="btn btn-outline-light btn-sm ms-md-3">Mode sombre</button>
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item"><a class="nav-link" href="liste.php">Équipements</a></li>
+            <li class="nav-item"><a class="nav-link active" aria-current="page" href="formulaire.php">Nouveau prêt</a></li>
+          </ul>
+          <button id="theme" type="button" class="btn btn-outline-light btn-sm ms-md-3">Mode sombre</button>
         </div>
       </div>
     </nav>
@@ -28,46 +120,50 @@
 
   <main class="container my-4">
     <h1 class="h3 mb-3">Nouveau prêt</h1>
-    <form action="#" method="post">
 
-      <div class="mb-3">
-        <label class="form-label" for="emprunteur">Nom de l'emprunteur</label>
-      <input class="form-control" type="text" id="emprunteur" name="emprunteur" required>
+    <?php if ($erreurs): ?>
+      <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">
+          <?php foreach ($erreurs as $erreur): ?>
+            <li><?= e($erreur) ?></li>
+          <?php endforeach; ?>
+        </ul>
       </div>
+    <?php endif; ?>
 
-      <div class="mb-3">
-        <label class="form-label" for="email">E-mail</label>
-      <input class="form-control" type="email" id="email" name="email" required>
-      </div>
-
+    <form method="post" action="formulaire.php" novalidate>
       <div class="mb-3">
         <label class="form-label" for="equipement">Équipement</label>
-      <select class="form-select" id="equipement" name="equipement">
-        <option value="VP-001">Vidéoprojecteur</option>
-        <option value="PC-002">Ordinateur portable</option>
-        <option value="CA-003">Caméra</option>
-        <option value="MC-004">Microphone</option>
-      </select>
+        <select class="form-select" id="equipement" name="equipement">
+          <option value="">-- Choisir --</option>
+          <?php foreach ($disponibles as $eq): ?>
+            <option value="<?= (int) $eq['id'] ?>" <?= (string) $eq['id'] === $valeurs['equipement'] ? 'selected' : '' ?>>
+              <?= e($eq['reference'] . ' - ' . $eq['designation']) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
       </div>
-
-      <div class="row">
-      <div class="col-md-6 mb-3">
+      <div class="mb-3">
+        <label class="form-label" for="emprunteur">Nom</label>
+        <input class="form-control" id="emprunteur" name="emprunteur" value="<?= e($valeurs['emprunteur']) ?>">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="email">E-mail</label>
+        <input type="email" class="form-control" id="email" name="email" value="<?= e($valeurs['email']) ?>">
+      </div>
+      <div class="mb-3">
         <label class="form-label" for="date_sortie">Date de sortie</label>
-      <input class="form-control" type="date" id="date_sortie" name="date_sortie" required>
+        <input type="date" class="form-control" id="date_sortie" name="date_sortie" value="<?= e($valeurs['date_sortie']) ?>">
       </div>
-
-      <div class="col-md-6 mb-3">
-        <label class="form-label" for="date_retour">Retour prévu</label>
-      <input class="form-control" type="date" id="date_retour" name="date_retour" required>
+      <div class="mb-3">
+        <label class="form-label" for="date_retour_prevue">Retour prévu</label>
+        <input type="date" class="form-control" id="date_retour_prevue" name="date_retour_prevue" value="<?= e($valeurs['date_retour_prevue']) ?>">
       </div>
-      </div>
-
       <div class="mb-3">
         <label class="form-label" for="remarques">Remarques</label>
-      <textarea class="form-control" id="remarques" name="remarques" rows="3"></textarea>
+        <textarea class="form-control" id="remarques" name="remarques"><?= e($valeurs['remarques']) ?></textarea>
       </div>
-
-      <button class="btn btn-primary" type="submit">Enregistrer le prêt</button>
+      <button type="submit" class="btn btn-primary">Enregistrer</button>
     </form>
   </main>
 
