@@ -1,21 +1,4 @@
 <?php
-// renvoi chemin requete
-function chemin_courant(): string
-{
-    $chemin = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
-    return $chemin === '/' ? '/' : rtrim($chemin, '/');
-}
-
-// erreur sy manajanona script
-function erreur(int $code, string $message): never
-{
-    http_response_code($code);
-    header('Content-Type: text/plain; charset=UTF-8');
-    echo $message;
-    exit;
-}
-
-// Appelle l'action correspondant à la méthode et au chemin
 function repartir(string $methode, string $chemin, array $routes): void
 {
     $chemin_connu = false;
