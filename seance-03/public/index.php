@@ -7,4 +7,6 @@ require_once __DIR__ . '/../src/actions.php';
 
 $routes = require __DIR__ . '/../src/routes.php';
 
+session_start();
+
 repartir($_SERVER['REQUEST_METHOD'], chemin_courant(), $routes);

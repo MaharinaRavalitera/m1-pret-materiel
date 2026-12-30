@@ -47,3 +47,15 @@ function chemin_courant(): string
     $chemin = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
     return $chemin === '/' ? '/' : rtrim($chemin, '/');
 }
+
+function flash(string $message): void
+{
+    $_SESSION['flash'] = $message;
+}
+
+function lire_flash(): ?string
+{
+    $message = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return $message;
+}

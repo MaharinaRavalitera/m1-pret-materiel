@@ -131,6 +131,7 @@ function action_enregistrer(): void
         erreur(500, "L'enregistrement a échoué.");
     }
 
+    flash('Prêt enregistré');
     rediriger('equipements/' . $id);
 }
 
@@ -161,5 +162,6 @@ function action_retour(int $id): void
         erreur(500, "Le retour n'a pas pu être enregistré.");
     }
 
+    flash('Retour enregistré');
     rediriger('equipements/' . (int) $equipementId);
 }

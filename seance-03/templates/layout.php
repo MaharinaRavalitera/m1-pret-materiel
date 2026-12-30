@@ -32,6 +32,9 @@ $dans_prets = $chemin === '/prets/nouveau';
   </header>
 
   <main class="container my-4">
+    <?php if ($message_flash = lire_flash()): ?>
+        <div class="alert alert-success" role="status"><?= e($message_flash) ?></div>
+    <?php endif; ?>
     <?= $contenu ?>
   </main>
 
