@@ -23,6 +23,7 @@ $dans_prets = $chemin === '/prets/nouveau';
         <div class="collapse navbar-collapse" id="menu">
           <ul class="navbar-nav ms-auto">
             <li class="nav-item"><a class="nav-link <?= $dans_equipements ? 'active' : '' ?>" href="<?= url('equipements') ?>">Équipements</a></li>
+            <li class="nav-item"><a class="nav-link <?= $chemin === '/prets/retards' ? 'active' : '' ?>" href="<?= url('prets/retards') ?>">Retards</a></li>
             <li class="nav-item"><a class="nav-link <?= $dans_prets ? 'active' : '' ?>" href="<?= url('prets/nouveau') ?>">Nouveau prêt</a></li>
           </ul>
           <button id="theme" type="button" class="btn btn-outline-light btn-sm ms-md-3">Mode sombre</button>

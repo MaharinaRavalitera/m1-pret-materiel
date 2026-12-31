@@ -7,6 +7,8 @@ use Throwable;
 
 class Pret
 {
+    private const DUREE_MAX_JOURS = 14;
+    
     public static function deEquipement(int $id): array
     {
         $stmt = Database::connexion()->prepare(
@@ -37,6 +39,12 @@ class Pret
         if ($sortieOk && $retourOk && $valeurs['date_retour_prevue'] < $valeurs['date_sortie']) {
             $erreurs[] = 'Le retour prévu ne peut pas précéder la sortie.';
         }
+
+        if ($sortieOk && $retourOk && $valeurs['date_retour_prevue'] >= $valeurs['date_sortie'] && (new DateTime($valeurs['date_sortie']))
+        ->diff(new DateTime($valeurs['date_retour_prevue']))->days > self::DUREE_MAX_JOURS) {
+        $erreurs[] = 'Un prêt ne peut pas dépasser ' . self::DUREE_MAX_JOURS . ' jours.';
+        }
+
         if (!Equipement::estDisponible((int) $valeurs['equipement'])) {
             $erreurs[] = 'Choisissez un équipement disponible.';
         }
@@ -112,5 +120,20 @@ class Pret
     {
         $d = DateTime::createFromFormat('Y-m-d', $date);
         return $d !== false && $d->format('Y-m-d') === $date;
+    }
+
+    // $aujourdhui permet de tester avec une date fixe
+    public static function enRetard(?string $aujourdhui = null): array
+    {
+        $stmt = Database::connexion()->prepare(
+            'SELECT p.*, e.reference, e.designation
+            FROM prets p
+            JOIN equipements e ON e.id = p.equipement_id
+            WHERE p.date_retour_effective IS NULL
+            AND p.date_retour_prevue < :aujourdhui
+            ORDER BY p.date_retour_prevue'
+        );
+        $stmt->execute([':aujourdhui' => $aujourdhui ?? date('Y-m-d')]);
+        return $stmt->fetchAll();
     }
 }

@@ -51,7 +51,12 @@ try {
     $prets = Pret::deEquipement(1);
     verifier(($prets[0]['emprunteur'] ?? '') === 'Test', "le prêt est dans l'historique");
     verifier(Pret::rendre((int) ($prets[0]['id'] ?? 0)) === 1, "rendre() renvoie l'équipement 1");
+    verifier(count(Pret::enRetard('2026-12-20')) === 0, "pas de retard le jour prévu");
+    verifier(count(Pret::enRetard('2026-12-21')) === 1, "retard dès le lendemain");
     verifier(Equipement::trouver(1)['etat'] === 'Disponible', "l'équipement revient à Disponible");
+    verifier(Pret::enRetard('2026-12-16') === [], "enRetard() ne renvoie aucun prêt en retard");
+    verifier(Pret::valider(['date_retour_prevue' => '2026-12-24'] + $valide) === [],'valider() accepte un prêt de 14 jours');
+    verifier(count(Pret::valider(['date_retour_prevue' => '2026-12-25'] + $valide)) === 1,'valider() refuse un prêt de 15 jours');
 } catch (Throwable $ex) {
     verifier(false, 'Exception : ' . $ex->getMessage());
 } finally {

@@ -55,4 +55,9 @@ class PretController extends Controller
             'disponibles' => Equipement::disponibles(),
         ], 'Nouveau prêt');
     }
+
+    public function retards(): void
+    {
+        $this->vue('retards', ['prets' => Pret::enRetard()], 'Prêts en retard');
+    }
 }

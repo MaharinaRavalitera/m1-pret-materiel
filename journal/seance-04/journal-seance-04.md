@@ -81,7 +81,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
-> Réponse :
+> Réponse : un seul fichier (app/Models/Pret.php)
 
 ---
 
@@ -91,15 +91,15 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 | :---- | :---- | :---- |
 | Nombre de vérifications écrites et nombre réussies |  |  |
 | `grep -rn "Database" app/Controllers app/Views` |  |  |
-| \`grep \-rnE "echo | \<html | \<div" app/Models\` |
-| \`grep \-rnE "\$\_GET | \$\_POST" app/Models app/Views\` |  |
+| \`grep \-rnE "echo   \<html \| \<div" app/Models |  |  |
+| \`grep \-rnE "\$\_GET \$\_POST" app/Models app/Views |  |  |
 | Routes de la séance 3 conservées (codes 200, 404, 405, 302\) |  |  |
 
 ---
 
 ## 4\. Expérience A de la partie 5 : modifier une règle de gestion
 
-- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :  
+- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :  un seul fichier (app/Models/Pret.php)
 - **Même modification dans la séance 2 : fichiers concernés** :  
 - **Conclusion sur la séparation des responsabilités** :
 
@@ -145,8 +145,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7\. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :  
-- **Démarche suivie** :  
+- **Défi choisi** (A, B, C ou D) :  B
+- **Démarche suivie** :  Définir la règle. Un prêt est en retard s'il n'est pas rendu (date_retour_effective IS NULL) et si sa date prévue est strictement antérieure à aujourd'hui, modèle. Pret::enRetard(), route GET /prets/retards vers PretController::retards, Écrire le contrôleur. Il appelle le modèle et transmet le résultat à la vue, sans SQL, vue retards.php, 
 - **Résultat** (captures dans `journal/seance-04/captures/`) :  
 - **Limites constatées** :
 
@@ -155,16 +155,24 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 ## 8\. Auto-évaluation finale (sans IA, de mémoire)
 
 **1\. Rôle du modèle, de la vue et du contrôleur, en une phrase chacun**
+Le modèle lit et écrit les données et applique les règles de gestion. Il ne connaît ni HTML ni requête HTTP.
+La vue affiche en HTML les données qu'elle reçoit, en les échappant, sans interroger la base.
+Le contrôleur reçoit la requête, appelle le modèle, choisit la vue et lui transmet les données.
 
 **2\. Deux règles de dépendance entre modèle, vue et contrôleur**
 
 **3\. Rôle du chargeur automatique et association d'une classe à un fichier**
+Le chargeur automatique, enregistré avec spl_autoload_register, charge le fichier d'une classe au moment où PHP en a besoin et ne la connaît pas encore, ce qui évite un require par classe.
 
 **4\. Pourquoi tester un modèle sans passer par le navigateur ?**
+tester un modèle sans passer par le navigateur Pour vérifier les règles métier vite, automatiquement et isolément
 
 **5\. Différence entre une méthode `static` et une méthode d'instance, avec un exemple de chaque dans l'application**
+Une méthode static appartient à la classe et s'appelle avec ::, sans créer d'objet ; une méthode d'instance s'appelle avec -> sur un objet créé par new, et peut utiliser $this.
 
 **6\. Deux limites de ce MVC fait maison**
+Les dépendances sont codées en dur
+Il n'y a ni authentification, ni protection CSRF, ni gestion centralisée des exceptions (une erreur SQL imprévue n'a pas de page d'erreur propre), et le routage repose sur des expressions régulières écrites à la main. Il faut les développer et les maintenir soi-même.
 
 ---
 
@@ -182,40 +190,40 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 |### Écrire une classe PHP (méthodes, propriétés, `static`)
 - [ ] 1
 - [ ] 2
-- [ ] 3
+- [x] 3
 - [ ] 4
 
 ### Utiliser les espaces de noms et le chargement automatique
 - [ ] 1
 - [ ] 2
-- [ ] 3
+- [x] 3
 - [ ] 4
 
 ### Séparer modèle, vue et contrôleur
 - [ ] 1
 - [ ] 2
 - [ ] 3
-- [ ] 4
+- [x] 4
 
 ### Écrire un test automatisé simple
 - [ ] 1
 - [ ] 2
-- [ ] 3
+- [x] 3
 - [ ] 4
 
 ### Expliquer une règle de dépendance entre couches
 - [ ] 1
 - [ ] 2
-- [ ] 3
+- [x] 3
 - [ ] 4
 ---
 
 ## 10\. Liste de contrôle avant rendu
 
-- [ ] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent  
-- [ ] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles  
-- [ ] Numéro ETU renseigné en tête de journal  
-- [ ] Journal placé dans `journal/seance-04/` du dépôt public  
-- [ ] Captures dans `journal/seance-04/captures/`  
-- [ ] Sources placées dans `seance-04/`, commits poussés  
-- [ ] Tag `seance-04` créé et poussé
+- [x] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent  
+- [x] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles  
+- [x] Numéro ETU renseigné en tête de journal  
+- [x] Journal placé dans `journal/seance-04/` du dépôt public  
+- [x] Captures dans `journal/seance-04/captures/`  
+- [x] Sources placées dans `seance-04/`, commits poussés  
+- [x] Tag `seance-04` créé et poussé
