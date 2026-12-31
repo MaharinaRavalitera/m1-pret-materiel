@@ -77,7 +77,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
 
-> Réponse :
+> Réponse : le script appelle directement les modèles. Il ne teste donc pas ce qui dépend d'une requête HTTP. La cause principale est que ces parties dépendent d'un état global et produisent des effets directs (header, echo, exit) au lieu de renvoyer un résultat. Database et ses appels statiques compliquent aussi le remplacement par une version d'essai, même si notre DB_FILE temporaire contourne le problème.
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 

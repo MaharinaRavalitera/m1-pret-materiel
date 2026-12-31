@@ -1,6 +1,4 @@
 <?php
-const RACINE = __DIR__ . '/..';
-const DB_FILE = RACINE . '/data/pret.sqlite';
-const NOM_APPLICATION = 'Prêt de matériel';
-
-
+defined('RACINE') || define('RACINE', __DIR__ . '/..');
+defined('DB_FILE') || define('DB_FILE', RACINE . '/data/pret.sqlite');
+defined('NOM_APPLICATION') || define('NOM_APPLICATION', 'Prêt de matériel');
