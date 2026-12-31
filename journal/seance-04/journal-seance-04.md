@@ -69,7 +69,7 @@ Notez aussi lesquelles des trois limites de la séance 3 la séance 4 doit trait
 
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
-> Réponse :
+> Réponse : PHP l'appelle au moment où il a besoin d'une classe qu'il ne connaît pas encore comme un appel statique, comme Equipement::tous() ; la création d'un objet, comme new Request() ; une classe qui hérite d'une autre ou implémente une interface encore inconnue. Le chargeur construit un chemin à partir du nom de la classe. S'il ne trouve pas ce fichier, is_file renvoie false, rien n'est chargé, et PHP s'arrête si le nom du fichier ne correspond pas au nom de la classe.
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 

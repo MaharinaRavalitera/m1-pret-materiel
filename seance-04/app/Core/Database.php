@@ -7,6 +7,9 @@ class Database
 {
     private static ?PDO $pdo = null;
 
+    /**
+     * @return PDO
+     */
     public static function connexion(): PDO
     {
         if (self::$pdo === null) {
